@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AI Disclosure — Attesté</title>
-  <meta name="description" content="AI Disclosure for Attesté, the AI-powered art collection platform. Operator: Yield SPM (Pty) Ltd, South Africa. Version 1.2, effective 2026-08-16.">
+  <meta name="description" content="AI Disclosure for Attesté, the AI-powered art collection platform. Operator: Yield SPM (Pty) Ltd, South Africa. Version 1.3, effective 2026-11-29.">
   <meta name="robots" content="index,follow">
   <link rel="canonical" href="https://atteste.art/ai-disclosure">
   <style>
@@ -121,7 +121,7 @@
   <meta property="og:site_name" content="Attesté">
   <meta property="og:url" content="https://atteste.art/ai-disclosure">
   <meta property="og:title" content="AI Disclosure — Attesté">
-  <meta property="og:description" content="AI Disclosure for Attesté, the AI-powered art collection platform. Operator: Yield SPM (Pty) Ltd, South Africa. Version 1.2, effective 2026-08-16.">
+  <meta property="og:description" content="AI Disclosure for Attesté, the AI-powered art collection platform. Operator: Yield SPM (Pty) Ltd, South Africa. Version 1.3, effective 2026-11-29.">
   <meta property="og:image" content="https://atteste.art/assets/3d/atteste-og-banner.jpg">
   <meta property="og:image:alt" content="Attesté — Your art, connected.">
   <meta name="twitter:card" content="summary_large_image">
@@ -130,7 +130,7 @@
   "@context": "https://schema.org",
   "@type": "WebPage",
   "name": "AI Disclosure — Attesté",
-  "description": "AI Disclosure for Attesté, the AI-powered art collection platform. Operator: Yield SPM (Pty) Ltd, South Africa. Version 1.2, effective 2026-08-16.",
+  "description": "AI Disclosure for Attesté, the AI-powered art collection platform. Operator: Yield SPM (Pty) Ltd, South Africa. Version 1.3, effective 2026-11-29.",
   "url": "https://atteste.art/ai-disclosure",
   "inLanguage": "en",
   "isPartOf": {
@@ -155,9 +155,10 @@
     </header>
     <article>
 <h1>AI Processing Disclosure</h1>
-<p><strong>Effective Date:</strong> 16 August 2026
-<strong>Version:</strong> 1.2
-<strong>Last Updated:</strong> 16 August 2026</p>
+<p><strong>Effective Date:</strong> 29 November 2026
+<strong>Version:</strong> 1.3
+<strong>Last Updated:</strong> 29 November 2026</p>
+<p>Version 1.3 updates Section 1.3: the website assistant is now Kami, it can also be spoken to, and visitor limits are now counted against a hashed IP address that is kept for about two days.</p>
 <p>At Attesté, we believe transparency about artificial intelligence is not optional. This disclosure explains every AI system we use, what data each system processes, how outputs appear in the application, and your rights regarding AI-assisted features.</p>
 <h2>1. AI Systems We Use</h2>
 <p>Attesté integrates two external AI services. Neither system is trained on your data, and neither provider retains your inputs for model improvement under our API agreements.</p>
@@ -185,13 +186,15 @@
 <li><strong>Collection Memoirs</strong> — Claude generates a narrative about your collecting journey based on your collection metadata, encounters, and milestones. <strong>AI-GENERATED MEMOIRS ARE CREATIVE CONTENT, NOT FACTUAL RECORDS.</strong></li>
 <li><strong>Trail Generation</strong> — when you use the &quot;Build a Trail&quot; feature, Claude creates trail itineraries based on your specified region, duration, and interests.</li>
 </ul>
-<h3>1.3 Attesté Website Assistant (atteste.art)</h3>
+<h3 id="website-assistant">1.3 Attesté Website Assistant: Kami (atteste.art)</h3>
 <p><strong>Provider:</strong> Google LLC, Mountain View, California, United States
-<strong>Model:</strong> Gemini Flash-Lite (via Gemini API, paid tier — inputs are not used to train Google's models)
-<strong>Purpose:</strong> Answering questions about Attesté on this website.</p>
-<p>The assistant is the &ldquo;Ask about Attesté&rdquo; panel on our public pages. It answers only from the published content of this website and cannot see, reach, or change any Attesté account. It does not provide valuations, authenticity opinions, or legal, tax or financial advice, and it will direct you to a person for anything account-specific.</p>
-<p><strong>What is processed:</strong> the question you type, the earlier messages in that same browser tab, and the page you asked from. Your IP address is used only momentarily, and only to limit how many questions a single visitor can ask in a short period so the assistant cannot be abused; it is held in memory for that check and is never written into the conversation record. Like any website, our hosting provider keeps standard server logs, which include IP addresses, as described in our <a href="/privacy.html">Privacy Policy</a>. Conversations are grouped by a random identifier created in your browser that is discarded when you close the tab; it is not linked to you and does not persist between visits.</p>
-<p><strong>What we keep, and why:</strong> we retain a record of questions and answers so we can see what people need and improve our help pages. Before any record is stored, email addresses, telephone numbers and long numeric identifiers are automatically replaced with placeholders such as <code>[email]</code>, so please still avoid typing personal details into the assistant &mdash; you never need to in order to get an answer. Each record is deleted automatically 180 days after it is created; this is enforced by the database itself, not by a manual clean-up.</p>
+<strong>Model:</strong> Gemini Flash-Lite for typed answers and Gemini Live for spoken conversations (via the Gemini API, paid tier &mdash; inputs are not used to train Google's models)
+<strong>Purpose:</strong> Answering questions about Attesté on this website, by text or by voice.</p>
+<p>Kami, the chameleon in the corner of our public pages, is an AI assistant. It answers only from the published content of this website and cannot see, reach, or change any Attesté account. It can be wrong. It does not provide valuations, authenticity opinions, or legal, tax or financial advice, and it will direct you to a person for anything account-specific.</p>
+<p><strong>What is processed when you type:</strong> the question you type, the earlier messages in that same browser tab, and the page you asked from. These are sent to Google to produce the answer.</p>
+<p id="website-assistant-voice"><strong>What is processed when you talk:</strong> voice is used only if you tap the microphone button and allow your browser to use your microphone. Your microphone audio then streams from your browser directly to Google for the length of that conversation, at most three minutes at a time, and Kami&rsquo;s spoken reply streams back to you. Google also returns a written transcript of both sides, which your browser shows in the panel. Attesté never receives or keeps the audio itself. Tapping the button again, closing the panel or leaving the page ends the conversation and turns the microphone off.</p>
+<p><strong>Your IP address:</strong> to stop any single visitor from overusing the assistant, we keep a count of questions and voice conversations against a salted one-way hash of your IP address, never the address itself. These counts are deleted within about two days and are never put in the conversation record. Like any website, our hosting provider keeps standard server logs, which include IP addresses, as described in our <a href="/privacy.html">Privacy Policy</a>. Conversations are grouped by a random identifier created in your browser that is discarded when you close the tab; it is not linked to you and does not persist between visits.</p>
+<p><strong>What we keep, and why:</strong> we retain a written record of questions and answers, typed and spoken alike (for spoken conversations, the transcript text your browser received, never the audio), so we can see what people need and improve our help pages and guides. Before any record is stored, email addresses, telephone numbers and long numeric identifiers are automatically replaced with placeholders such as <code>[email]</code>, so please still avoid saying or typing personal details &mdash; you never need to in order to get an answer. Each record is deleted automatically 180 days after it is created; this is enforced by the database itself, not by a manual clean-up.</p>
 
 <h2>2. What Data Is Processed</h2>
 <p>We are committed to sending only the minimum data necessary for each AI function. No data is shared between the two AI providers.</p>
@@ -350,6 +353,6 @@ Data protection: <a href="mailto:info@atteste.art">info@atteste.art</a></p>
     </footer>
   </main>
   <script defer src="/assets/js/attribution.js?v=9216b441"></script>
-  <script defer src="/assets/js/chat-widget.js?v=5a74a494"></script>
+  <script defer src="/assets/js/chat-widget.js?v=90cbc3b1"></script>
 </body>
 </html>

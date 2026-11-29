@@ -428,6 +428,7 @@ URL: https://atteste.art/coa/ — free, no account, for artists issuing a COA fo
 - **Support / general:** info@atteste.art
 - **Gallery partnerships:** galleries@atteste.art
 - **Artist enquiries:** info@atteste.art
+- **Ask on the site:** Kami, the Attesté mascot (a paint-swirled Namaqua chameleon), answers questions about Attesté on every public page of atteste.art, typed or spoken. It is an AI that answers only from the site's own published pages, cannot see any account, and gives no valuations or authenticity opinions. How it handles what you type or say: https://atteste.art/ai-disclosure#website-assistant
 - **Instagram:** https://www.instagram.com/attesteart
 - **Facebook:** https://www.facebook.com/1135871209601879
 - **YouTube:** https://www.youtube.com/channel/UC_MCYTDgjwHZ2j1O0niYUaQ
