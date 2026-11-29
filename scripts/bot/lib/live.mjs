@@ -12,9 +12,9 @@
  */
 
 export const VOICE_MODEL = process.env.VOICE_MODEL_ID || "gemini-3.8-live";
-// Kami is dry and quick, warm underneath. Change only with Charl, and tell the
+// Fenrir: picked by Charl 2026-11-29 (same voice as the Kami films). Change only with Charl, and tell the
 // kami-content session so the social films and the site sound like one character.
-export const VOICE_NAME = process.env.VOICE_NAME || "Zubenelgenubi";
+export const VOICE_NAME = process.env.VOICE_NAME || "Fenrir";
 // Hard ceiling on one voice session. Live bills while it listens and re-bills
 // the context each turn, so sessions stay short.
 export const VOICE_SECONDS = 180;
