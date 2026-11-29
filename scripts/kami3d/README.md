@@ -1,26 +1,34 @@
-# Kami, the 3D mascot
+# Kami in 3D (v2)
 
-The paint-swirled Namaqua chameleon from `mascot-concepts/3-chameleon.png`, built by `build-kami.py` and nothing else. Never hand-edit the GLB.
+```bash
+bash scripts/kami3d/build.sh [checks-dir]
+```
 
-    /Applications/Blender.app/Contents/MacOS/Blender -b --python scripts/kami3d/build-kami.py -- "$PWD" [checks-dir]
+This writes `assets/kami/kami.v2.glb` (about 500 KB, meshopt-compressed) and `assets/kami/kami-poster.webp`. A checks dir also gets a render of each clip.
 
-Output: `assets/kami/kami.v1.glb` and `assets/kami/kami-poster.webp` (640x640, transparent). With a `checks-dir` it also renders
-one still per clip there, in three-quarter and front views, for eyeballing. Bump the GLB file name when the model changes,
-because `/assets/*` is cached.
+## How it is made
+1. **Mesh and paint come from generation, not hand modelling.**
+   - Source: `source/kami-meshy.glb`, made by Meshy 7 image-to-3D on Higgsfield. It is textured, about 30k triangles, and was never edited by hand.
+   - Input: the three-quarter view cropped from the kami-films character turnaround (`~/Projects/atteste/kami-films/kit/turnaround.png`), so the site and the films share one look.
+   - Job `5bb0c245-2c6e-4fcc-88aa-ad763ba907b8`.
+   - Why: v1 modelled Kami from primitives with vertex colours, and it read as a clay blob. Charl ruled it needed to be far better (2026-11-29).
+2. **`rig-kami.py` (Blender, script only) adds what generation can't.**
+   - **Eyes:** each eye turret is found from the texture itself (white eyeball plus dark pupil) and gets its own bone. Kami's eyes swivel independently: one eye on you, one eye on the fake.
+   - **Other bones:** head, jaw, tail (which carries the brush) and body.
+   - **Weights** are smooth distance blends computed in the script. Blender's heat weighting fails on non-manifold generated meshes.
+   - **No leg bones:** a generated leg is not separate geometry, and rotating it tears the skin. Kami waves with the brush in its tail instead.
+3. **`gltfpack -cc`** applies meshopt compression, which model-viewer decodes natively. The texture is a 1024 px WebP.
 
-- **No image textures.** The oil-paint skin is a `Col` vertex-colour attribute (exported as `COLOR_0`, wired into the skin
-  material through a Color Attribute node) plus a little impasto relief in the geometry. The skin and the props are two meshes
-  on one armature, so only the skin carries `COLOR_0`. Colours are per vertex and continuous: each stroke blends half-way
-  into its neighbour at the edge, because a hard jump inside a face reads as pixel blocks at the 140 px widget size.
-- **The frame is a short corner piece** (about Kami's body width, closed at the right with an end moulding), because
-  model-viewer frames the whole bounding box and a long rail makes Kami small.
-- **Clips:** `idle`, `wave`, `listen`, `think`, `talk`. The widget plays them by name through `model-viewer`.
-- **The signature:** `eye.L` and `eye.R` are separate bones. In `idle` one eye stays on you while the other roams (checking
-  the fake); in `think` they roll in opposite directions. Blinks squash the whole turret.
-- **All bones point +Z with no roll,** so `pose()` speaks in world axes. Kami faces -Y in Blender, which is toward the default
-  glTF camera after the +Y-up export.
-- **`mouth` and `smile` are two separate parts.** `talk` hides the smile and scales an uneven open mouth, because an even
-  sine reads as chewing. The mouth is scaled closed in the rest pose.
-- **Sides are Kami's own:** `.R` is Kami's right, which is the viewer's left for the eyes and the near side (-Y) for the front
-  legs. `wave` uses `front.R`, rotated in ZYX order so it swings up sideways before tipping toward the viewer.
-- **Poster:** Cycles, 96 samples, denoised, "Khronos PBR Neutral" so it matches model-viewer (AgX washes the yellows to cream).
+## Clips
+The site plays these by name (`assets/kami/kami.js`):
+
+| Clip | Length | What happens |
+|---|---|---|
+| `idle` | 4 s | Breathing. The near eye stays on you while the far eye roams; blinks on each eye at different times. |
+| `wave` | 2.4 s | Brush flourish from the tail, a little hop, head tilt, both eyes on you. |
+| `listen` | 3 s | Leans in, both eyes on you, slow blink. |
+| `think` | 3 s | Eyes roll in opposite directions. |
+| `talk` | 1.6 s | Uneven jaw rhythm and a head bob. |
+
+## Browser needs
+The texture is embedded in the GLB, so three.js decodes it from `blob:` URLs. That is why `_headers` allows `blob:` in `img-src` and `connect-src`, and `'wasm-unsafe-eval'` for the meshopt decoder.

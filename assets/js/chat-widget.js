@@ -46,8 +46,9 @@
   window.ATTESTE_CONTACT = { whatsappUrl: whatsappUrl };
 
   var POSTER = '/assets/kami/kami-poster.webp';
-  var GLB = '/assets/kami/kami.v1.glb';
+  var GLB = '/assets/kami/kami.v2.glb';
   var VIEWER = '/assets/vendor/model-viewer/model-viewer-4.3.1.min.js';
+  var MESHOPT = '/assets/vendor/model-viewer/meshopt-switch.js';
   var PANEL = '/assets/kami/kami.js?v=1';
   var CSS = '/assets/kami/kami.css?v=1';
 
@@ -106,10 +107,13 @@
     if (viewer || reduceMotion) return Promise.resolve(viewer);
     return import(VIEWER).then(function () {
       if (viewer) return viewer;
+      // Switch on model-viewer's bundled meshopt decoder (kami.v2.glb is meshopt-compressed).
+      var MV = customElements.get('model-viewer');
+      if (MV && !MV.meshoptDecoderLocation) MV.meshoptDecoderLocation = MESHOPT;
       var mv = el('model-viewer', {
         src: GLB, alt: 'Kami, a paint-swirled chameleon in a navy beret', 'animation-name': 'idle', autoplay: '',
-        'animation-crossfade-duration': '240', 'camera-orbit': '-18deg 78deg 105%', 'field-of-view': '26deg',
-        'disable-zoom': '', 'disable-pan': '', 'disable-tap': '', 'interaction-prompt': 'none', exposure: '1.05',
+        'animation-crossfade-duration': '240', 'camera-orbit': '-30deg 82deg 100%', 'field-of-view': '24deg',
+        'disable-zoom': '', 'disable-pan': '', 'disable-tap': '', 'interaction-prompt': 'none', exposure: '1.0',
         'shadow-intensity': '0.4', 'shadow-softness': '1', loading: 'eager', reveal: 'auto', tabindex: '-1'
       });
       el('div', { slot: 'progress-bar' }, mv); // the poster is the loading state

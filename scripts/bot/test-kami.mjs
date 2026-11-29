@@ -287,8 +287,12 @@ test("WhatsApp is off, and can only be switched on with Attesté's own number an
 test("headers allow our mic and Google's socket, and nothing else new", () => {
   const h = read("_headers");
   assert.match(h, /Permissions-Policy: camera=\(\), microphone=\(self\), geolocation=\(\)/);
-  assert.match(h, /connect-src 'self' wss:\/\/generativelanguage\.googleapis\.com /);
-  assert.ok(!/blob:/.test(h), "no textures, so no blob: in the CSP");
+  // Kami's GLB embeds its paint texture; three.js decodes embedded images via
+  // blob: URLs the page itself creates (img-src for <img>, connect-src for the
+  // createImageBitmap fetch). Nothing else gains blob:.
+  assert.match(h, /img-src 'self' data: blob: /);
+  assert.match(h, /connect-src 'self' blob: wss:\/\/generativelanguage\.googleapis\.com /);
+  assert.ok(!/(script-src|frame-src|worker-src)[^;]*blob:/.test(h), "no blob: scripts, frames or workers");
   // model-viewer instantiates its meshopt decoder (WebAssembly) at load. This
   // allows compiling WebAssembly only; JS eval() stays blocked.
   assert.match(h, /script-src 'self' 'wasm-unsafe-eval' /);
