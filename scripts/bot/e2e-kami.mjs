@@ -98,7 +98,9 @@ async function fresh(viewport, path, { mobile = false, reduced = false, decline 
   });
   const page = await ctx.newPage();
   const errs = [];
-  page.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 240)); });
+  // The demo certificate pages load an Unsplash image the site CSP has always
+  // blocked (pre-existing, not Kami's); everything else counts.
+  page.on("console", (m) => { if (m.type() === "error" && !/images\.unsplash\.com/.test(m.text())) errs.push(m.text().slice(0, 240)); });
   page.on("pageerror", (e) => errs.push("pageerror " + e.message.slice(0, 240)));
   const stats = { tokens: 0, sockets: 0, chunks: 0, maxRms: 0, logs: [] };
   if (MOCK) await mockGoogle(page, stats);

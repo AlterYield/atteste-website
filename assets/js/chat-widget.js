@@ -73,6 +73,7 @@
   var rail, stage, button;
 
   function drawRail() {
+    document.body.classList.add('kami-rail');
     rail = el('nav', { id: 'kami-social', 'aria-label': 'Attesté on social media' }, document.body);
     var wa = whatsappUrl();
     var links = wa ? [{ name: 'WhatsApp', url: wa, path: WHATSAPP_PATH, cta: 'whatsapp' }].concat(SOCIALS) : SOCIALS;

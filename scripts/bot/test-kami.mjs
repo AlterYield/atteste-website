@@ -289,6 +289,10 @@ test("headers allow our mic and Google's socket, and nothing else new", () => {
   assert.match(h, /Permissions-Policy: camera=\(\), microphone=\(self\), geolocation=\(\)/);
   assert.match(h, /connect-src 'self' wss:\/\/generativelanguage\.googleapis\.com /);
   assert.ok(!/blob:/.test(h), "no textures, so no blob: in the CSP");
+  // model-viewer instantiates its meshopt decoder (WebAssembly) at load. This
+  // allows compiling WebAssembly only; JS eval() stays blocked.
+  assert.match(h, /script-src 'self' 'wasm-unsafe-eval' /);
+  assert.ok(!/'unsafe-eval'/.test(h));
   const r = read("_redirects");
   assert.match(r, /^\/api\/voice\s+\/\.netlify\/functions\/voice\s+200$/m);
   assert.match(r, /^\/node_modules\/\*\s+\/404\.html\s+404!$/m);

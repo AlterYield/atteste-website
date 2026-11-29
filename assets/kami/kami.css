@@ -13,6 +13,11 @@
 #kami-panel [hidden], #kami-social[hidden] { display: none !important; }
 
 /* ---- the rail ---- */
+/* Some pages (the homepage, features, artists, galleries, glossary, certs) carry
+   their own desktop rail from site.css. Kami's rail lists the same footer
+   accounts on every page, so it replaces that one instead of stacking a second.
+   The homepage hero's "Scroll" label sits where Kami perches. */
+body.kami-rail .att-social-rail, body.kami-rail .lp-scroll { display: none !important; }
 #kami-social {
   position: fixed; right: 14px; top: 50%; transform: translateY(-50%); z-index: 2147482000;
   display: flex; flex-direction: column; gap: 4px; padding: 6px; margin: 0;
@@ -53,7 +58,8 @@
 }
 #kami-open.k-say .k-hello, #kami-open:hover .k-hello { opacity: 1; transform: none; }
 body.kami-open #kami-open, body.kami-open #kami-social { display: none; }
-body.kami-open #kami-stage { right: 132px; bottom: min(calc(100vh - 186px), 500px); width: 156px; height: 156px; }
+/* open: Kami perches on the top edge of the panel */
+body.kami-open #kami-stage { right: 40px; bottom: calc(min(530px, 100vh - 176px) - 2px); width: 150px; height: 150px; }
 
 /* ---- the panel ---- */
 #kami-panel {
