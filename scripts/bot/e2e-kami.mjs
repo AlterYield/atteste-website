@@ -258,7 +258,14 @@ if (process.env.CAPS === "1") {
   await page.getByRole("button", { name: /decline|reject|deny/i }).first().click({ timeout: 6000 }).catch(() => {});
   await page.click("#kami-open");
   await page.waitForSelector("#kami-panel", { state: "visible" });
-  for (let i = 0; i < 5; i++) { await page.click("#kami-panel .k-mic"); await page.waitForTimeout(1500); }
+  // Each try must finish (refusal shown, mic released) before the next, or a
+  // click lands on a live attempt and stops it instead of starting one.
+  for (let i = 0; i < 5; i++) {
+    const before = await page.locator("#kami-panel .k-bot").count();
+    await page.click("#kami-panel .k-mic");
+    await page.waitForFunction((n) => document.querySelectorAll("#kami-panel .k-bot").length > n &&
+      document.querySelector("#kami-panel .k-mic").getAttribute("aria-pressed") === "false", before, { timeout: 20000 });
+  }
   const last = await page.locator("#kami-panel .k-bot").last().textContent();
   check("voice cap trips with Kami's friendly line and a way to a person", /more than a chameleon should/.test(last) && /help\/contact/.test(last), last);
   check("mic released after a refusal", (await page.getAttribute("#kami-panel .k-mic", "aria-pressed")) === "false");
