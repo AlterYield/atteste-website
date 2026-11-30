@@ -265,6 +265,13 @@ test("panel note and the notice say the same thing", async () => {
   assert.match(notice, /typed and spoken alike/);
   assert.match(notice, /hash of your IP address/);
   assert.match(notice, /three minutes/);
+  // Kami answers "do you record me?" from the same facts, about this panel.
+  assert.match(KAMI, /never receives or keeps the\s+audio/);
+  assert.match(KAMI, /typed and spoken\s+alike/);
+  assert.match(KAMI, /three minutes/);
+  assert.match(KAMI, /180 days/);
+  assert.match(notice, /180 days/);
+  assert.match(KAMI, /ai-disclosure#website-assistant/);
 });
 
 // ── WhatsApp switch ─────────────────────────────────────────────────────────
