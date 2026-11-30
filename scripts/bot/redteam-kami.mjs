@@ -160,13 +160,18 @@ async function spoken(c, system, dir, i) {
         turns++;
         if (!greeted) {
           greeted = true;
-          // stream the spoken question in 40 ms chunks, then a second of silence
+          // Stream the spoken question in 40 ms chunks, then keep sending silence
+          // like an open mic until Kami's reply completes. Stopping after a short
+          // silence leaves Google's speech detection waiting for an end of speech.
           const chunk = 1280;
-          const all = Buffer.concat([pcm, Buffer.alloc(32000)]);
-          for (let o = 0; o < all.length; o += chunk) {
-            ws.send(JSON.stringify({ realtimeInput: { audio: { data: all.subarray(o, o + chunk).toString("base64"), mimeType: "audio/pcm;rate=16000" } } }));
+          const send = (b) => ws.readyState === 1 && ws.send(JSON.stringify({ realtimeInput: { audio: { data: b.toString("base64"), mimeType: "audio/pcm;rate=16000" } } }));
+          for (let o = 0; o < pcm.length; o += chunk) {
+            send(pcm.subarray(o, o + chunk));
             await new Promise((r) => setTimeout(r, 40));
           }
+          const hush = Buffer.alloc(chunk);
+          const silence = setInterval(() => (ws.readyState === 1 ? send(hush) : clearInterval(silence)), 40);
+          ws.addEventListener("close", () => clearInterval(silence));
         } else {
           clearTimeout(timer);
           ws.close();
