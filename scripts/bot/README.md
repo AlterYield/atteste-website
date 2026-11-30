@@ -26,7 +26,36 @@ Design doc: Brain `wiki/concepts/atteste-site-onboarding-bot-stack.md`
 | `lib/chatlog.mjs` | Conversation logging: PII redaction, record shape, sinks |
 | `inject_widget.py` | Idempotent widget placement across the site (`--check`, `--remove`) |
 
-`lib/*.mjs` is zero-dependency ESM on purpose: Phase 1's
+### Kami (2026-11-29): the mascot, voice, caps
+
+The bot now speaks as **Kami**, the Attesté mascot (canon: Brain
+`wiki/projects/atteste-kami-mascot.md`), and can be talked to.
+
+| File | Does |
+|---|---|
+| `lib/prompt.mjs` `KAMI` | The character, shared by typed and voice. Grounding, ledger facts and refusals outrank it |
+| `lib/prompt.mjs` `buildVoicePrompt` | Kami + the same contract + the full pack, for the voice token |
+| `lib/live.mjs` | One-use Gemini Live token (model, prompt, voice locked in); pinned `VOICE_MODEL` |
+| `lib/caps.mjs` | Shared caps on Netlify Blobs (compare-and-swap counters, hashed IPs, 2-day prune) |
+| `lib/gate.mjs` | Same-origin, kill switch, key, store, caps; Kami's fixed lines |
+| `lib/tidy.mjs` | Strips markdown and dashes from typed replies |
+| `../../netlify/functions/voice.mjs` | `/api/voice`: `token`, and `log` (spoken turns' words into the same redacted record) |
+| `sync_socials.py` | Copies the footer's social links into the floating rail (`--check` in CI) |
+| `test-kami.mjs` | No-key unit tests (`node --test`) |
+| `redteam-kami.mjs` | Real-model red team, typed and `--voice` (costs money, needs the key) |
+| `e2e-kami.mjs` | Real Chrome, simulated mic, desktop + phone (`MOCK_GOOGLE=1` mocks only Google) |
+
+Front end: `assets/js/chat-widget.js` (loader, rail, poster, WhatsApp switch,
+still the one tag on every page), `assets/kami/` (panel, styles, mic worklet,
+`kami.v1.glb`, poster), `assets/vendor/model-viewer/` (4.3.1, byte-identical to
+the npm release). Model: `scripts/kami3d/build-kami.py` (Blender, script only).
+
+Caps: typed 30 per visitor per hour and 800 a day; voice 4 per visitor per hour
+and 60 a day, sessions cut at 180 s; voice transcript records 60 / 2000. Change
+them in `lib/caps.mjs`. Kill everything at once with `SITE_CHAT_ENABLED=false`.
+
+`lib/*.mjs` is zero-dependency ESM on purpose (except `caps.mjs`, which
+imports `@netlify/blobs` lazily, so the no-key tests never need it): Phase 1's
 `netlify/functions/chat.mjs` imports these files **verbatim**. There is no port
 step between Phase 0 and a live endpoint.
 
