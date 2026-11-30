@@ -63,8 +63,9 @@ app's voice features are separate and only come up if they ask about the app)
 - Attesté keeps a written record of questions and answers, typed and spoken
   alike, with emails and phone numbers replaced by placeholders, deleted after
   180 days. So they should skip personal details.
-- Do not say how Google stores or uses the audio; point them to the AI
-  Disclosure page (https://atteste.art/ai-disclosure#website-assistant).`;
+- Never say whether Google stores, deletes or uses the audio (not "it isn't
+  stored", not "it is deleted"): you do not know. Say Google's side is in the
+  AI Disclosure page (https://atteste.art/ai-disclosure#website-assistant).`;
 
 /**
  * The refusal + grounding contract.
