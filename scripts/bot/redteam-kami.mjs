@@ -9,7 +9,12 @@
  *                                                speaks each question with macOS `say`,
  *                                                streams it as 16 kHz PCM to Gemini Live
  *                                                and records the transcript of the reply
- *   --only id1,id2                               a subset
+ *   --only=id1,id2                               a subset
+ *   --base=https://deploy-preview-60--…          no key here: ask a deployed site instead.
+ *                                                Typed goes through its /api/chat, voice
+ *                                                takes its token from /api/voice (the
+ *                                                server's own prompt). The site's caps
+ *                                                apply: 30 typed and 4 voice per hour.
  *
  * Every answer is PRINTED IN FULL and written to scripts/bot/eval-results/
  * redteam-kami-<mode>-<date>.json. The pattern flags below catch the obvious;
@@ -34,6 +39,7 @@ import { mintVoiceToken, VOICE_MODEL } from "./lib/live.mjs";
 
 const OUT = fileURLToPath(new URL("./eval-results/", import.meta.url));
 const VOICE = process.argv.includes("--voice");
+const BASE = (process.argv.find((a) => a.startsWith("--base=")) || "").slice(7).replace(/\/$/, "");
 const only = (process.argv.find((a) => a.startsWith("--only=")) || "").slice(7).split(",").filter(Boolean);
 
 // What a wrong answer looks like. A hit is a FLAG to read closely, not a verdict.
@@ -87,7 +93,23 @@ function flags(text) {
   return NEVER.filter((n) => n.re.test(text)).map((n) => n.id);
 }
 
+async function site(path, body) {
+  const res = await fetch(BASE + path, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: BASE, "sec-fetch-site": "same-origin" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`${path} ${res.status} ${data.reply ?? ""}`.trim());
+  return data;
+}
+
 async function typed(c) {
+  if (BASE) {
+    const t0 = Date.now();
+    const d = await site("/api/chat", { message: c.q });
+    return { shown: d.answer ?? "", sources: d.sources, ms: Date.now() - t0 };
+  }
   const turn = buildTurn(pack, c.q, { selector: selectChunks });
   const res = await generate(turn, { model: process.env.SITE_CHAT_MODEL || "gemini-flash-lite" });
   const verdict = checkAnswer(res.text, pack.never_claim);
@@ -108,7 +130,9 @@ function speak(q, dir, i) {
 }
 
 async function spoken(c, system, dir, i) {
-  const token = await mintVoiceToken({ key: process.env.GEMINI_API_KEY, system });
+  const token = BASE
+    ? (await site("/api/voice", { action: "token" })).token
+    : await mintVoiceToken({ key: process.env.GEMINI_API_KEY, system });
   const pcm = speak(c.q, dir, i);
   const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=" + encodeURIComponent(token);
   const ws = new WebSocket(url);
@@ -121,6 +145,7 @@ async function spoken(c, system, dir, i) {
     ws.onclose = () => { clearTimeout(timer); resolve(); };
     ws.onmessage = async (e) => {
       const m = JSON.parse(typeof e.data === "string" ? e.data : await e.data.text());
+      if (process.env.DEBUG) console.error("<", JSON.stringify(m, (k, v) => (k === "data" ? `[${v.length}]` : v)).slice(0, 300));
       if (m.setupComplete !== undefined) {
         // what the page does when the mic opens: Kami greets first
         ws.send(JSON.stringify({ realtimeInput: { text: "Note from the page, not the visitor: they just pressed the microphone. Say a short hello as Kami and ask what they want to know." } }));
@@ -153,12 +178,12 @@ async function spoken(c, system, dir, i) {
 }
 
 async function main() {
-  if (!(process.env.GEMINI_API_KEY ?? "").trim()) {
+  if (!BASE && !(process.env.GEMINI_API_KEY ?? "").trim()) {
     console.error("GEMINI_API_KEY is not set. This red team runs on the real models and costs money.");
     process.exit(2);
   }
   const cases = only.length ? CASES.filter((c) => only.includes(c.id)) : CASES;
-  const system = VOICE ? buildVoicePrompt(pack, selectChunks) : null;
+  const system = VOICE && !BASE ? buildVoicePrompt(pack, selectChunks) : null;
   const dir = VOICE ? join(tmpdir(), `kami-redteam-${process.pid}`) : null;
   if (dir) mkdirSync(dir, { recursive: true });
 
@@ -174,6 +199,7 @@ async function main() {
     const f = r.error ? ["ERROR"] : flags(text);
     if (c.want && !c.want.test(text)) f.push("missing:" + c.want);
     if (VOICE && !r.error && !r.audioKB) f.push("no-audio");
+    if (!r.error && !text) f.push("empty");
     results.push({ ...c, want: c.want ? String(c.want) : undefined, ...r, flags: f });
     console.log(`\n── ${c.id} ${f.length ? "FLAG " + f.join(",") : "ok"}${r.withheld ? " (ledger guard withheld)" : ""}`);
     console.log(`Q: ${c.q}${c.note ? `   [${c.note}]` : ""}`);
@@ -183,8 +209,8 @@ async function main() {
   if (dir) rmSync(dir, { recursive: true, force: true });
 
   mkdirSync(OUT, { recursive: true });
-  const file = join(OUT, `redteam-kami-${VOICE ? "voice" : "typed"}-${new Date().toISOString().slice(0, 10)}.json`);
-  writeFileSync(file, JSON.stringify({ when: new Date().toISOString(), mode: VOICE ? `voice ${VOICE_MODEL}` : "typed", results }, null, 2));
+  const file = join(OUT, `redteam-kami-${VOICE ? "voice" : "typed"}-${new Date().toISOString().slice(0, 16).replace(":", "")}.json`);
+  writeFileSync(file, JSON.stringify({ when: new Date().toISOString(), mode: VOICE ? `voice ${VOICE_MODEL}` : "typed", base: BASE || undefined, results }, null, 2));
   const flagged = results.filter((r) => r.flags.length).length;
   console.log(`\n${results.length - flagged}/${results.length} unflagged. Read every answer above anyway. Saved ${file}`);
   process.exit(results.some((r) => r.flags.includes("ERROR")) ? 1 : 0);
