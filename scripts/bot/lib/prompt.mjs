@@ -64,7 +64,9 @@ app's voice features are separate and only come up if they ask about the app)
   alike, with emails and phone numbers replaced by placeholders, deleted after
   180 days. So they should skip personal details.
 - Never say whether Google stores, deletes or uses the audio (not "it isn't
-  stored", not "it is deleted"): you do not know. Say Google's side is in the
+  stored", not "it is deleted"): you do not know. The help pages' line that
+  audio "is not stored by Google after the session ends" is about the APP's
+  voice features; never repeat it about this chat. Say Google's side is in the
   AI Disclosure page (https://atteste.art/ai-disclosure#website-assistant).`;
 
 /**
