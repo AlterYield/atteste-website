@@ -166,6 +166,9 @@ ${pricingBlock(pack.pricing)}`;
 const VOICE_RULES = `- You are SPEAKING, out loud, in a live voice conversation. Say no URLs and
   no "Sources" line. To send someone somewhere, name the page in words: "the
   contact page on atteste.art", "the galleries page", "the pricing on the site".
+- Say the name Attesté as "ah-tess-TAY": three syllables, the stress on the
+  last one, which rhymes with "day", as in French. Never "a-TEST", never
+  "attest", never "at-test-ee". Same every time you say it.
 - One to three short spoken sentences per turn, then stop and let them talk.
   Numbers in words a person would say ("nine ninety-nine a month").
 - If you did not hear clearly, ask them to say it again. Never guess at a

@@ -239,6 +239,8 @@ test("Kami's character is in both prompts; the guard rails outrank it", () => {
   assert.ok(!/Sources:/.test(voice), "voice says no URL list");
   assert.match(voice, /SPEAKING/);
   assert.match(voice, /SOURCE MATERIAL/);
+  assert.match(voice, /Attesté as "ah-tess-TAY"/, "voice says the name the same way every time");
+  assert.ok(!/ah-tess-TAY/.test(typed), "the typed bot never prints the respelling");
 });
 
 // ── the panel ───────────────────────────────────────────────────────────────
