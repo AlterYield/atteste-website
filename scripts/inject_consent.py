@@ -98,6 +98,29 @@ EVENT_NAME_RE = re.compile(r'^[A-Za-z][A-Za-z0-9]{1,39}$')
 # no login. A login, or a tool showing a visitor's own file, belongs in EXCLUDE.
 PRIVATE_INPUT_RE = re.compile(r'<input\b[^>]*\btype="(?:password|file)"')
 
+# Netlify Forms keeps only fields present in the deployed HTML, so every Netlify
+# form carries these empty hidden fields. consent.js fills them on submit only after
+# a marketing yes; netlify/functions/submission-created.mjs reads them to send the
+# server copy of Lead (scripts/meta/capi.mjs). A form without them sends no server Lead.
+META_FIELDS = ("meta_event_id", "meta_consent", "meta_fbp", "meta_fbc")
+FORM_NAME_RE = re.compile(r'^([ \t]*)<input type="hidden" name="form-name" value="[^"]*">\n', re.M)
+NETLIFY_FORM_RE = re.compile(r'<form\b[^>]*\bdata-netlify="true"[^>]*>(.*?)</form>', re.S)
+
+
+def missing_meta_fields(text: str) -> list[str]:
+    return sorted({f for body in NETLIFY_FORM_RE.findall(text) for f in META_FIELDS
+                   if f'name="{f}"' not in body})
+
+
+def add_meta_fields(text: str) -> str:
+    def fix(m: re.Match) -> str:
+        if all(f'name="{f}"' in text[m.end():m.end() + 600] for f in META_FIELDS):
+            return m.group(0)
+        pad = m.group(1)
+        return m.group(0) + "".join(f'{pad}<input type="hidden" name="{f}" value="">\n' for f in META_FIELDS)
+    return FORM_NAME_RE.sub(fix, text)
+
+
 # (CSP directive, host) pairs the Pixel needs. _headers is the only CSP here.
 CSP_NEEDS = (
     ("script-src", "https://connect.facebook.net"),
@@ -174,6 +197,8 @@ def audit_page(rel: str, text: str) -> list[str]:
             problems.append(f"no-footer   {rel}: consent.js adds the Cookie preferences link "
                             "to the <footer>, and this page has none")
 
+    for field in missing_meta_fields(text):
+        problems.append(f"form        {rel}: a Netlify form lacks the hidden {field} field")
     for name in CLICK_RE.findall(text):
         if not EVENT_NAME_RE.match(name):
             problems.append(f"click       {rel}: bad event name {name!r}")
@@ -207,6 +232,11 @@ def audit_notice(rel: str, text: str) -> list[str]:
 def apply(rel: str, path: Path) -> str:
     """Return 'added' | 'removed' | 'updated' | 'ok' | 'no-head'."""
     text = path.read_text(encoding="utf-8")
+    if missing_meta_fields(text):
+        fixed = add_meta_fields(text)
+        if fixed != text:
+            path.write_text(fixed, encoding="utf-8")
+            text = fixed
     match = TAG_RE.search(text)
 
     if exclusion(rel):
