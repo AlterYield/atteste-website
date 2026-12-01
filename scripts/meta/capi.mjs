@@ -121,6 +121,10 @@ export async function sendLead(payload, env, { fetchImpl = fetch, nowMs = Date.n
   const why = blocked(payload, env || {});
   if (why) return { sent: false, reason: why };
   const form = payload.form_name || payload.data?.["form-name"];
+  // An explicit timer, not AbortSignal.timeout: that one is unref'd, so a hung
+  // request can let the runtime decide there is nothing left to wait for.
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(new DOMException("timeout", "TimeoutError")), timeoutMs);
   try {
     const body = { data: [buildEvent(payload, env, nowMs)] };
     if (env.META_CAPI_TEST_CODE) body.test_event_code = env.META_CAPI_TEST_CODE.trim();
@@ -129,7 +133,7 @@ export async function sendLead(payload, env, { fetchImpl = fetch, nowMs = Date.n
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: abort.signal,
     });
     if (!res.ok) {
       // Meta's error code only: the response can echo the request, so never log it whole.
@@ -143,6 +147,8 @@ export async function sendLead(payload, env, { fetchImpl = fetch, nowMs = Date.n
   } catch (e) {
     console.error("meta capi Lead", form, String((e && e.name) || "error"));
     return { sent: false, reason: "error" };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
