@@ -138,6 +138,7 @@ test("labels match consent.js LEAD_FORMS exactly", () => {
 
 test("browser and server Lead carry the same event_id (real consent.js, real function)", async () => {
   const src = fs.readFileSync(new URL("../../assets/js/consent.js", import.meta.url), "utf8");
+  const storageKey = src.match(/var STORAGE_KEY = '([^']+)'/)[1];
   const session = new Map();
   // Minimal page: just enough DOM for consent.js to boot with a stored marketing yes.
   function run(fbEvents) {
@@ -154,7 +155,7 @@ test("browser and server Lead carry the same event_id (real consent.js, real fun
     const window = { document, crypto: { randomUUID: () => ID } };
     const kv = (m) => ({ getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) });
     vm.runInNewContext(src, { window, document, location: { search: "" }, Date, JSON,
-      localStorage: kv(new Map([["atteste_consent_v2", JSON.stringify({ analytics: false, marketing: true })]])), sessionStorage: kv(session) });
+      localStorage: kv(new Map([[storageKey, JSON.stringify({ analytics: false, marketing: true })]])), sessionStorage: kv(session) });
     return { window, submits };
   }
   const inputs = Object.fromEntries(["form-name", "meta_event_id", "meta_consent", "meta_fbp", "meta_fbc"].map((n) => [n, { value: n === "form-name" ? "gallery-demo-request" : "" }]));
