@@ -28,6 +28,16 @@
      data-fb-click="Contact" on any element tracks that event when clicked.
      App Store / Google Play links need no attribute: they are recognised by
      host, the same rule as attribution.js, so no store link can be forgotten.
+     A mailto: link is a Contact by the same rule, except on policy pages
+     (data-manage-only), where an email link is a rights request, not a lead.
+
+   Form leads (Netlify Forms, see LEAD_FORMS). On submit, and only if the visitor
+   has already said yes to marketing, the form's empty meta_* fields are filled
+   with a fresh event id, the yes, and Meta's own _fbp/_fbc cookies, and the id is
+   kept in sessionStorage for the thank-you page. That page then fires Lead with
+   the same id, which is how Meta matches it to the server copy that
+   netlify/functions/submission-created.mjs sends (Conversions API). Without that
+   yes nothing is filled, nothing is stored and the server sends nothing.
 
    Google Analytics events (only ever sent after analytics opt-in, and the two
    choices are independent, so one never opens the other):
@@ -74,6 +84,18 @@
   // Page events Google Analytics also receives, by the name GA4 recommends.
   // A page event with no entry here stays Meta-only.
   var GA_PAGE_EVENTS = { Lead: 'generate_lead' };
+
+  // Netlify form name -> the fixed label Meta receives as content_name, and the
+  // events the thank-you page fires for it. Only the artist list is a sign-up
+  // that completes (CompleteRegistration). The labels must match
+  // scripts/meta/capi.mjs, which sends the server copy of Lead; a test holds them equal.
+  var LEAD_FORMS = {
+    'gallery-demo-request': { label: 'gallery-demo', events: ['Lead'] },
+    'artist-early-access': { label: 'artist-early-access', events: ['Lead', 'CompleteRegistration'] },
+    'atteste-updates': { label: 'updates', events: ['Lead'] }
+  };
+  var LEAD_KEY = 'atteste_meta_lead';
+  var LEAD_MAX_AGE_MS = 30 * 60 * 1000;
 
   var script = document.currentScript;
   var manageOnly = script && script.hasAttribute('data-manage-only');
@@ -173,14 +195,88 @@
     window.fbq('init', META_PIXEL_ID);
     fbTrack('PageView');
     fbExtraEvents.forEach(function (ev) {
+      if (ev === 'Lead') { fireLead(); return; }
       fbTrack(ev, ev === 'ViewContent' && fbContent ? { content_name: fbContent } : undefined);
     });
   }
 
-  function fbTrack(name, params) {
+  function fbTrack(name, params, eventId) {
     var method = FB_STANDARD_EVENTS.indexOf(name) === -1 ? 'trackCustom' : 'track';
-    if (params) window.fbq(method, name, params);
+    if (eventId) window.fbq(method, name, params || {}, { eventID: eventId });
+    else if (params) window.fbq(method, name, params);
     else window.fbq(method, name);
+  }
+
+  // Thank-you page. With the record a consented submit left, fire that form's
+  // events, Lead carrying the id the server copy also carries. Without one (no
+  // marketing yes at submit time, or a revisit) fall back to a plain Lead.
+  function fireLead() {
+    var lead = takeLead();
+    var form = lead && LEAD_FORMS[lead.form];
+    if (!form) { fbTrack('Lead'); return; }
+    form.events.forEach(function (ev) {
+      fbTrack(ev, { content_name: form.label }, ev === 'Lead' ? lead.id : undefined);
+    });
+  }
+
+  function takeLead() {
+    try {
+      var raw = sessionStorage.getItem(LEAD_KEY);
+      if (!raw) return null;
+      sessionStorage.removeItem(LEAD_KEY);
+      var lead = JSON.parse(raw);
+      if (typeof lead.id !== 'string' || typeof lead.form !== 'string') return null;
+      if (!(Date.now() - lead.ts < LEAD_MAX_AGE_MS)) return null;
+      return lead;
+    } catch (e) { return null; }
+  }
+
+  function newEventId() {
+    if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+    return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+  }
+
+  function readCookie(name) {
+    var parts = (document.cookie || '').split(';');
+    for (var i = 0; i < parts.length; i++) {
+      var eq = parts[i].indexOf('=');
+      if (eq > 0 && parts[i].slice(0, eq).trim() === name) return parts[i].slice(eq + 1).trim();
+    }
+    return '';
+  }
+
+  // Meta's click id format, for a visitor who arrived from an ad before the
+  // pixel could set _fbc itself.
+  function fbcFromUrl() {
+    var m = /[?&]fbclid=([^&#]+)/.exec(location.search || '');
+    return m ? 'fb.1.' + Date.now() + '.' + decodeURIComponent(m[1]) : '';
+  }
+
+  function setField(form, name, value) {
+    var input = form.querySelector('input[name="' + name + '"]');
+    if (input) input.value = value;
+  }
+
+  // Netlify strips data-netlify at deploy and adds form-name, so form-name is
+  // what marks a Netlify form here.
+  function onSubmit(form) {
+    if (!form || !form.querySelector) return;
+    var nameInput = form.querySelector('input[name="form-name"]');
+    var formName = nameInput && nameInput.value;
+    if (!formName || !LEAD_FORMS[formName]) return;
+    var consent = readConsent();
+    if (!consent || !consent.marketing) {
+      ['meta_event_id', 'meta_consent', 'meta_fbp', 'meta_fbc'].forEach(function (f) { setField(form, f, ''); });
+      return;
+    }
+    var id = newEventId();
+    setField(form, 'meta_event_id', id);
+    setField(form, 'meta_consent', 'yes');
+    setField(form, 'meta_fbp', readCookie('_fbp'));
+    setField(form, 'meta_fbc', readCookie('_fbc') || fbcFromUrl());
+    try {
+      sessionStorage.setItem(LEAD_KEY, JSON.stringify({ id: id, form: formName, ts: Date.now() }));
+    } catch (e) { /* storage blocked: the server copy still goes, the browser one falls back */ }
   }
 
   // Parameters are fixed values chosen here. Link text, hrefs and page data
@@ -194,6 +290,7 @@
     var tagged = target.closest('[data-fb-click]');
     if (tagged) fbTrack(tagged.getAttribute('data-fb-click'), store ? { store: store } : undefined);
     else if (store) fbTrack('AppDownloadClick', { store: store });
+    else if (link && link.protocol === 'mailto:' && !manageOnly) fbTrack('Contact');
   }
 
   // Taking a yes away reloads the page (see decide), so the only change that can
@@ -358,6 +455,7 @@
       if (el) { e.preventDefault(); window.attesteConsent.open(); }
       trackClick(e.target);
     });
+    document.addEventListener('submit', function (e) { onSubmit(e.target); }, true);
     var consent = readConsent();
     if (consent) {
       applyConsent(consent);
