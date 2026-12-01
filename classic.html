@@ -410,7 +410,7 @@
 
 <!-- Consent-gated analytics & marketing (Google Analytics + Meta Pixel).
      Nothing loads before an explicit opt-in — see assets/js/consent.js. -->
-<script defer src="/assets/js/consent.js?v=e54ec8d0" data-fb-events="ViewContent" data-fb-content="home"></script>
+<script defer src="/assets/js/consent.js?v=d51f2713" data-fb-events="ViewContent" data-fb-content="home"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -2491,6 +2491,10 @@
       <p style="font-size:15px; color:var(--text-light); max-width:460px; margin:0 auto;">Occasional collecting stories and news from Attest&eacute; &mdash; a letter, not a feed.</p>
       <form name="atteste-updates" method="POST" action="/thanks.html" data-netlify="true" netlify-honeypot="bot-field" aria-label="Get Attesté updates by email">
         <input type="hidden" name="form-name" value="atteste-updates">
+        <input type="hidden" name="meta_event_id" value="">
+        <input type="hidden" name="meta_consent" value="">
+        <input type="hidden" name="meta_fbp" value="">
+        <input type="hidden" name="meta_fbc" value="">
         <p style="display:none;" aria-hidden="true">
           <label>Don&rsquo;t fill this in if you&rsquo;re human: <input name="bot-field" tabindex="-1" autocomplete="off"></label>
         </p>
@@ -2645,6 +2649,6 @@
 </nav>
 
   <script defer src="/assets/js/attribution.js?v=9216b441"></script>
-  <script defer src="/assets/js/chat-widget.js?v=5a74a494"></script>
+  <script defer src="/assets/js/chat-widget.js?v=0108cb1c"></script>
 </body>
 </html>

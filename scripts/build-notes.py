@@ -120,6 +120,10 @@ PAGE = """<!DOCTYPE html>
     first access to the tools we build for working artists.</p>
     <form name="artist-early-access" method="POST" action="/thanks.html" data-netlify="true" netlify-honeypot="bot-field" aria-label="Claim this Atelier note">
       <input type="hidden" name="form-name" value="artist-early-access">
+      <input type="hidden" name="meta_event_id" value="">
+      <input type="hidden" name="meta_consent" value="">
+      <input type="hidden" name="meta_fbp" value="">
+      <input type="hidden" name="meta_fbc" value="">
       <input type="hidden" name="ref" value="note-{n}-{slug}">
       <input type="hidden" name="source" value="atelier-journal">
       <p style="display:none;" aria-hidden="true"><label>Don&rsquo;t fill this in if you&rsquo;re human: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>

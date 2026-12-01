@@ -6,3 +6,7 @@
 
 # Claude Code worktrees + session state (18M, never part of the site)
 .claude/
+
+# npm install for the caps store (@netlify/blobs); never committed or served
+node_modules/
+deno.lock

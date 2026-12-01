@@ -12,9 +12,13 @@ this one is a privacy control as well as a coverage tag. It fails both ways:
 
 `--check` exits non-zero on drift and gates CI (.github/workflows/asset-versions.yml).
 It also fails if anything but assets/js/consent.js references the Meta Pixel,
-if a tag carries a bad click event, if the CSP stops allowing the Pixel, if a
-page with the tag gains a login or a file picker, or if the notices or banner
-lose what they must tell people about the Pixel.
+or loads a Google tag, if a tag carries a bad click event, if the CSP stops
+allowing the Pixel, if a page with the tag gains a login or a file picker, if
+the notices or banner lose what they must tell people about the Pixel, if the
+banner stops naming Google advertising under Marketing, or if a Google Ads or
+Tag Manager id appears in consent.js (the only Google id on this site is the
+Analytics one). What Google is told for each choice is proven by
+scripts/test-consent-events.mjs.
 
 The default is deliberate: a NEW page is treated as marketing and must carry
 the tag. Deciding a page is private means adding it to EXCLUDE with a reason.
@@ -88,8 +92,10 @@ VIEW_CONTENT = {
     "coa/sculpture/index.html": "coa-sculpture",
 }
 
-# Only consent.js may touch the Pixel or gtag. Either in a page would bypass the opt-in.
-PIXEL_REF_RE = re.compile(r'\bfbq\b|\b_fbq\b|fbevents|connect\.facebook\.net|facebook\.com/tr\b|\bgtag\s*\(')
+# Only consent.js may touch the Pixel or gtag, or load a Google tag. Any of them in
+# a page would bypass the opt-in and the consent signals Google is sent.
+PIXEL_REF_RE = re.compile(r'\bfbq\b|\b_fbq\b|fbevents|connect\.facebook\.net|facebook\.com/tr\b|\bgtag\s*\('
+                          r'|googletagmanager\.com')
 CLICK_RE = re.compile(r'\bdata-fb-click="([^"]*)"')
 FB_ATTR_RE = re.compile(r'\bdata-fb-(?:click|events|content)\b')
 FOOTER_RE = re.compile(r'<footer\b')
@@ -97,6 +103,29 @@ EVENT_NAME_RE = re.compile(r'^[A-Za-z][A-Za-z0-9]{1,39}$')
 # Meta's AI may read what a pixel page shows, and the notices say these pages have
 # no login. A login, or a tool showing a visitor's own file, belongs in EXCLUDE.
 PRIVATE_INPUT_RE = re.compile(r'<input\b[^>]*\btype="(?:password|file)"')
+
+# Netlify Forms keeps only fields present in the deployed HTML, so every Netlify
+# form carries these empty hidden fields. consent.js fills them on submit only after
+# a marketing yes; netlify/functions/submission-created.mjs reads them to send the
+# server copy of Lead (scripts/meta/capi.mjs). A form without them sends no server Lead.
+META_FIELDS = ("meta_event_id", "meta_consent", "meta_fbp", "meta_fbc")
+FORM_NAME_RE = re.compile(r'^([ \t]*)<input type="hidden" name="form-name" value="[^"]*">\n', re.M)
+NETLIFY_FORM_RE = re.compile(r'<form\b[^>]*\bdata-netlify="true"[^>]*>(.*?)</form>', re.S)
+
+
+def missing_meta_fields(text: str) -> list[str]:
+    return sorted({f for body in NETLIFY_FORM_RE.findall(text) for f in META_FIELDS
+                   if f'name="{f}"' not in body})
+
+
+def add_meta_fields(text: str) -> str:
+    def fix(m: re.Match) -> str:
+        if all(f'name="{f}"' in text[m.end():m.end() + 600] for f in META_FIELDS):
+            return m.group(0)
+        pad = m.group(1)
+        return m.group(0) + "".join(f'{pad}<input type="hidden" name="{f}" value="">\n' for f in META_FIELDS)
+    return FORM_NAME_RE.sub(fix, text)
+
 
 # (CSP directive, host) pairs the Pixel needs. _headers is the only CSP here.
 CSP_NEEDS = (
@@ -121,14 +150,19 @@ SWITCHED_OFF = "automatic form and button capture"
 NOTICE_NEEDS = {
     "privacy.html": PIXEL_DISCLOSURE,
     "cookies.html": PIXEL_DISCLOSURE,
-    "assets/js/consent.js": ("details from those pages",),
+    # Marketing is the tick that lets Google use a visit for advertising, so the
+    # banner has to name Google there, not only Meta.
+    "assets/js/consent.js": ("details from those pages", "the Meta Pixel and Google advertising"),
 }
 NOTICE_BANNED = {
     "privacy.html": ("We do not send Meta your name", "limited browsing data", "limited website browsing data",
                      SWITCHED_OFF, "tracking technologies inside the Atteste application"),
     "cookies.html": ("We do not send Meta your name", SWITCHED_OFF, "does not use any analytics cookies",
                      "contains no advertising technologies"),
-    "assets/js/consent.js": ("var STORAGE_KEY = 'atteste_consent_v1'", "'autoConfig', false"),
+    # A yes stored before Marketing named Google must not count (v1, v2). No Google
+    # Ads or Tag Manager tag belongs on this site (Charl, 2026-11-12).
+    "assets/js/consent.js": ("var STORAGE_KEY = 'atteste_consent_v1'", "var STORAGE_KEY = 'atteste_consent_v2'",
+                             "'autoConfig', false", "AW-", "GTM-"),
 }
 
 
@@ -175,6 +209,8 @@ def audit_page(rel: str, text: str) -> list[str]:
             problems.append(f"no-footer   {rel}: consent.js adds the Cookie preferences link "
                             "to the <footer>, and this page has none")
 
+    for field in missing_meta_fields(text):
+        problems.append(f"form        {rel}: a Netlify form lacks the hidden {field} field")
     for name in CLICK_RE.findall(text):
         if not EVENT_NAME_RE.match(name):
             problems.append(f"click       {rel}: bad event name {name!r}")
@@ -208,6 +244,11 @@ def audit_notice(rel: str, text: str) -> list[str]:
 def apply(rel: str, path: Path) -> str:
     """Return 'added' | 'removed' | 'updated' | 'ok' | 'no-head'."""
     text = path.read_text(encoding="utf-8")
+    if missing_meta_fields(text):
+        fixed = add_meta_fields(text)
+        if fixed != text:
+            path.write_text(fixed, encoding="utf-8")
+            text = fixed
     match = TAG_RE.search(text)
 
     if exclusion(rel):

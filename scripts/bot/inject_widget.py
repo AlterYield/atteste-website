@@ -47,6 +47,11 @@ EXCLUDE = {
                    "fires a Meta Lead event we should not clutter",
     "delete-account.html": "someone here has decided to leave. Offering a chat "
                            "bubble reads as friction in front of a data-subject right.",
+    "coa/index.html": "the free COA generator promises that what the visitor enters "
+                      "stays on their device; a mascot that sends words and voice to "
+                      "Google sits badly next to that promise (also excluded from consent.js)",
+    "claim/index.html": "QR landing for one certificate, noindex; the visitor came to "
+                        "read a record, and the page shows that record's details",
 }
 
 # Certificate pages are public verification views for real artworks. They are

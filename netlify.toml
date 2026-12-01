@@ -8,3 +8,7 @@
   command = "node scripts/claims/build.mjs"
   publish = "."
   functions = "netlify/functions"
+
+# package.json (added for Kami's caps store, @netlify/blobs) needs Node 22.12+.
+[build.environment]
+  NODE_VERSION = "22"

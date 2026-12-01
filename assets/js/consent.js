@@ -3,7 +3,8 @@
 
    Nothing non-essential loads before an explicit opt-in:
    - Analytics  = Google Analytics 4 (gtag.js)
-   - Marketing  = Meta Pixel (fbevents.js)
+   - Marketing  = Meta Pixel (fbevents.js), and Google's use of an analytics
+                  visit for advertising (Consent Mode v2, see googleConsent)
 
    Declining is one click, same prominence as accepting. No choice = no
    cookies. There is deliberately NO <noscript> pixel fallback anywhere on
@@ -27,11 +28,28 @@
      data-fb-click="Contact" on any element tracks that event when clicked.
      App Store / Google Play links need no attribute: they are recognised by
      host, the same rule as attribution.js, so no store link can be forgotten.
+     A mailto: link is a Contact by the same rule, except on policy pages
+     (data-manage-only), where an email link is a rights request, not a lead.
+
+   Form leads (Netlify Forms, see LEAD_FORMS). On submit, and only if the visitor
+   has already said yes to marketing, the form's empty meta_* fields are filled
+   with a fresh event id, the yes, and Meta's own _fbp/_fbc cookies, and the id is
+   kept in sessionStorage for the thank-you page. That page then fires Lead with
+   the same id, which is how Meta matches it to the server copy that
+   netlify/functions/submission-created.mjs sends (Conversions API). Without that
+   yes nothing is filled, nothing is stored and the server sends nothing.
 
    Google Analytics events (only ever sent after analytics opt-in, and the two
    choices are independent, so one never opens the other):
      data-fb-events="Lead" also sends generate_lead (GA_PAGE_EVENTS).
      A store link click also sends app_download_click with { store }.
+
+   Google Consent Mode v2: every Google Analytics hit carries the visitor's two
+   choices. Analytics grants analytics_storage only. Marketing grants ad_storage,
+   ad_user_data and ad_personalization. All four are set to denied before
+   Google's script is requested. gtag.js still loads only on an analytics yes,
+   so with marketing alone Google receives nothing at all. No Google Ads tag
+   belongs on this site: the only Google id here is the Analytics one.
 
    This file is the ONLY place allowed to touch fbq or gtag. Which pages may load it
    is policy, not habit: see scripts/inject_consent.py (CI-enforced).
@@ -49,8 +67,9 @@
   // Bump when the banner promises something new. A stored yes to marketing under
   // the old wording no longer counts, so that visitor is asked again; a no stands,
   // because a refusal of less is a refusal of more. See retireOldConsent.
-  var STORAGE_KEY = 'atteste_consent_v2';
-  var OLD_STORAGE_KEY = 'atteste_consent_v1';
+  // v3 (2026-11-12): Marketing now also covers Google advertising.
+  var STORAGE_KEY = 'atteste_consent_v3';
+  var OLD_STORAGE_KEYS = ['atteste_consent_v2', 'atteste_consent_v1']; // newest first
 
   // Everything else goes through trackCustom: fbq('track') rejects a name
   // that is not on Meta's standard list.
@@ -65,6 +84,18 @@
   // Page events Google Analytics also receives, by the name GA4 recommends.
   // A page event with no entry here stays Meta-only.
   var GA_PAGE_EVENTS = { Lead: 'generate_lead' };
+
+  // Netlify form name -> the fixed label Meta receives as content_name, and the
+  // events the thank-you page fires for it. Only the artist list is a sign-up
+  // that completes (CompleteRegistration). The labels must match
+  // scripts/meta/capi.mjs, which sends the server copy of Lead; a test holds them equal.
+  var LEAD_FORMS = {
+    'gallery-demo-request': { label: 'gallery-demo', events: ['Lead'] },
+    'artist-early-access': { label: 'artist-early-access', events: ['Lead', 'CompleteRegistration'] },
+    'atteste-updates': { label: 'updates', events: ['Lead'] }
+  };
+  var LEAD_KEY = 'atteste_meta_lead';
+  var LEAD_MAX_AGE_MS = 30 * 60 * 1000;
 
   var script = document.currentScript;
   var manageOnly = script && script.hasAttribute('data-manage-only');
@@ -96,26 +127,45 @@
   }
 
   function retireOldConsent() {
-    try {
-      var raw = localStorage.getItem(OLD_STORAGE_KEY);
-      if (!raw) return;
-      localStorage.removeItem(OLD_STORAGE_KEY);
-      var old = JSON.parse(raw);
-      if (old.marketing === false && typeof old.analytics === 'boolean' && !readConsent()) {
-        writeConsent(old.analytics, false);
-      }
-    } catch (e) { /* unreadable old record: ask again */ }
+    OLD_STORAGE_KEYS.forEach(function (key) {
+      try {
+        var raw = localStorage.getItem(key);
+        if (!raw) return;
+        localStorage.removeItem(key);
+        var old = JSON.parse(raw);
+        if (old.marketing === false && typeof old.analytics === 'boolean' && !readConsent()) {
+          writeConsent(old.analytics, false);
+        }
+      } catch (e) { /* unreadable old record: ask again */ }
+    });
   }
 
-  function loadAnalytics() {
+  // The four Consent Mode v2 signals for a choice. The three advertising signals
+  // follow the Marketing tick and nothing else, so an analytics yes alone never
+  // lets Google use a visit for advertising.
+  function googleConsent(consent) {
+    var ads = consent.marketing ? 'granted' : 'denied';
+    return {
+      ad_storage: ads,
+      ad_user_data: ads,
+      ad_personalization: ads,
+      analytics_storage: consent.analytics ? 'granted' : 'denied'
+    };
+  }
+
+  function loadAnalytics(consent) {
     if (loaded.analytics) return;
     loaded.analytics = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+    // Denied first, then the visitor's choice. Both are queued before Google's
+    // script is requested, so it never runs without them.
+    window.gtag('consent', 'default', googleConsent({ analytics: false, marketing: false }));
+    window.gtag('consent', 'update', googleConsent(consent));
     var s = document.createElement('script');
     s.async = true;
     s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
     document.head.appendChild(s);
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
     window.gtag('js', new Date());
     window.gtag('config', GA_ID);
     fbExtraEvents.forEach(function (ev) {
@@ -145,14 +195,88 @@
     window.fbq('init', META_PIXEL_ID);
     fbTrack('PageView');
     fbExtraEvents.forEach(function (ev) {
+      if (ev === 'Lead') { fireLead(); return; }
       fbTrack(ev, ev === 'ViewContent' && fbContent ? { content_name: fbContent } : undefined);
     });
   }
 
-  function fbTrack(name, params) {
+  function fbTrack(name, params, eventId) {
     var method = FB_STANDARD_EVENTS.indexOf(name) === -1 ? 'trackCustom' : 'track';
-    if (params) window.fbq(method, name, params);
+    if (eventId) window.fbq(method, name, params || {}, { eventID: eventId });
+    else if (params) window.fbq(method, name, params);
     else window.fbq(method, name);
+  }
+
+  // Thank-you page. With the record a consented submit left, fire that form's
+  // events, Lead carrying the id the server copy also carries. Without one (no
+  // marketing yes at submit time, or a revisit) fall back to a plain Lead.
+  function fireLead() {
+    var lead = takeLead();
+    var form = lead && LEAD_FORMS[lead.form];
+    if (!form) { fbTrack('Lead'); return; }
+    form.events.forEach(function (ev) {
+      fbTrack(ev, { content_name: form.label }, ev === 'Lead' ? lead.id : undefined);
+    });
+  }
+
+  function takeLead() {
+    try {
+      var raw = sessionStorage.getItem(LEAD_KEY);
+      if (!raw) return null;
+      sessionStorage.removeItem(LEAD_KEY);
+      var lead = JSON.parse(raw);
+      if (typeof lead.id !== 'string' || typeof lead.form !== 'string') return null;
+      if (!(Date.now() - lead.ts < LEAD_MAX_AGE_MS)) return null;
+      return lead;
+    } catch (e) { return null; }
+  }
+
+  function newEventId() {
+    if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+    return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+  }
+
+  function readCookie(name) {
+    var parts = (document.cookie || '').split(';');
+    for (var i = 0; i < parts.length; i++) {
+      var eq = parts[i].indexOf('=');
+      if (eq > 0 && parts[i].slice(0, eq).trim() === name) return parts[i].slice(eq + 1).trim();
+    }
+    return '';
+  }
+
+  // Meta's click id format, for a visitor who arrived from an ad before the
+  // pixel could set _fbc itself.
+  function fbcFromUrl() {
+    var m = /[?&]fbclid=([^&#]+)/.exec(location.search || '');
+    return m ? 'fb.1.' + Date.now() + '.' + decodeURIComponent(m[1]) : '';
+  }
+
+  function setField(form, name, value) {
+    var input = form.querySelector('input[name="' + name + '"]');
+    if (input) input.value = value;
+  }
+
+  // Netlify strips data-netlify at deploy and adds form-name, so form-name is
+  // what marks a Netlify form here.
+  function onSubmit(form) {
+    if (!form || !form.querySelector) return;
+    var nameInput = form.querySelector('input[name="form-name"]');
+    var formName = nameInput && nameInput.value;
+    if (!formName || !LEAD_FORMS[formName]) return;
+    var consent = readConsent();
+    if (!consent || !consent.marketing) {
+      ['meta_event_id', 'meta_consent', 'meta_fbp', 'meta_fbc'].forEach(function (f) { setField(form, f, ''); });
+      return;
+    }
+    var id = newEventId();
+    setField(form, 'meta_event_id', id);
+    setField(form, 'meta_consent', 'yes');
+    setField(form, 'meta_fbp', readCookie('_fbp'));
+    setField(form, 'meta_fbc', readCookie('_fbc') || fbcFromUrl());
+    try {
+      sessionStorage.setItem(LEAD_KEY, JSON.stringify({ id: id, form: formName, ts: Date.now() }));
+    } catch (e) { /* storage blocked: the server copy still goes, the browser one falls back */ }
   }
 
   // Parameters are fixed values chosen here. Link text, hrefs and page data
@@ -166,10 +290,16 @@
     var tagged = target.closest('[data-fb-click]');
     if (tagged) fbTrack(tagged.getAttribute('data-fb-click'), store ? { store: store } : undefined);
     else if (store) fbTrack('AppDownloadClick', { store: store });
+    else if (link && link.protocol === 'mailto:' && !manageOnly) fbTrack('Contact');
   }
 
+  // Taking a yes away reloads the page (see decide), so the only change that can
+  // reach a running Google tag is marketing being added after analytics.
   function applyConsent(consent) {
-    if (consent.analytics) loadAnalytics();
+    if (consent.analytics) {
+      if (loaded.analytics) window.gtag('consent', 'update', googleConsent(consent));
+      else loadAnalytics(consent);
+    }
     if (consent.marketing) loadPixel();
   }
 
@@ -225,14 +355,15 @@
     '<p>We&rsquo;d love to use optional cookies to see how the site is doing (analytics) and to help ' +
     'our ads reach the right people (marketing). None are set unless you say yes &mdash; and ' +
     '&ldquo;no&rdquo; is one tap too. If you accept marketing, Meta receives the pages you view, ' +
-    'details from those pages and the actions you take here. ' +
+    'details from those pages and the actions you take here, and Google may use your visits for advertising. ' +
     'Details in our <a href="/cookies.html">Cookie Policy</a>.</p>' +
     '<div class="ac-panel">' +
     '<label><input type="checkbox" class="ac-cb-analytics"><span><strong>Analytics</strong> &mdash; e.g. Google Analytics. ' +
     'Helps us see which pages resonate. Off by default.</span></label>' +
-    '<label><input type="checkbox" class="ac-cb-marketing"><span><strong>Marketing</strong> &mdash; e.g. the Meta Pixel. ' +
-    'Measures our Facebook/Instagram ads and enables retargeting. Meta receives the pages you view, ' +
-    'details from those pages and the actions you take here. Off by default.</span></label>' +
+    '<label><input type="checkbox" class="ac-cb-marketing"><span><strong>Marketing</strong> &mdash; the Meta Pixel and Google advertising. ' +
+    'Measures our Facebook, Instagram and Google ads and enables retargeting. Meta receives the pages you view, ' +
+    'details from those pages and the actions you take here. Google may use what Google Analytics records ' +
+    'here for advertising, if Analytics is on too. Off by default.</span></label>' +
     '</div>' +
     '<div class="ac-actions">' +
     '<button type="button" class="ac-save">Save choices</button>' +
@@ -324,6 +455,7 @@
       if (el) { e.preventDefault(); window.attesteConsent.open(); }
       trackClick(e.target);
     });
+    document.addEventListener('submit', function (e) { onSubmit(e.target); }, true);
     var consent = readConsent();
     if (consent) {
       applyConsent(consent);

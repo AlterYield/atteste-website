@@ -1,0 +1,122 @@
+/* Kami and the social rail. Hard-coded hex, not the page's tokens: the help
+   pages and the marketing pages carry different token sets (and the help pages
+   flip theirs in dark mode), and a floating overlay must read the same on both.
+   Attesté palette: navy #1A1A2E, gold #C9A96E, cream #FAF8F5.
+   Contrast: navy on cream 15.6:1, navy on white 16.9:1, white on navy 16.9:1,
+   #5A5A6E on cream 6.1:1, navy on gold 7.6:1, #7A5C26 (gold-ink) on white 6.3:1.
+   Everything sits below the consent banner in z-order on purpose. */
+#kami-social, #kami-stage, #kami-open, #kami-panel {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: normal; text-transform: none; box-sizing: border-box; line-height: 1.45;
+}
+#kami-panel *, #kami-social * { box-sizing: border-box; }
+#kami-panel [hidden], #kami-social[hidden] { display: none !important; }
+
+/* ---- the rail ---- */
+/* Some pages (the homepage, features, artists, galleries, glossary, certs) carry
+   their own desktop rail from site.css. Kami's rail lists the same footer
+   accounts on every page, so it replaces that one instead of stacking a second.
+   The homepage hero's "Scroll" label sits where Kami perches. */
+body.kami-rail .att-social-rail, body.kami-rail .lp-scroll { display: none !important; }
+#kami-social {
+  position: fixed; right: 14px; top: 50%; transform: translateY(-50%); z-index: 2147482000;
+  display: flex; flex-direction: column; gap: 4px; padding: 6px; margin: 0;
+  background: rgba(250, 248, 245, .86); -webkit-backdrop-filter: blur(10px) saturate(1.2); backdrop-filter: blur(10px) saturate(1.2);
+  border: 1px solid rgba(26, 26, 46, .14); border-radius: 999px; box-shadow: 0 8px 28px -12px rgba(26, 26, 46, .35);
+}
+#kami-social a {
+  display: grid; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0; border-radius: 50%;
+  color: #1A1A2E; background: transparent; text-decoration: none; transition: background .18s, color .18s, transform .18s;
+}
+#kami-social svg { width: 18px; height: 18px; fill: currentColor; display: block; }
+#kami-social a:hover { background: #1A1A2E; color: #C9A96E; transform: scale(1.06); }
+#kami-social a.k-wa { color: #25D366; }
+#kami-social a.k-wa:hover { background: #25D366; color: #fff; }
+#kami-social a:focus-visible { outline: 2px solid #1A1A2E; outline-offset: 2px; }
+
+/* ---- Kami in the corner ---- */
+#kami-stage {
+  position: fixed; right: 10px; bottom: 4px; width: 140px; height: 140px; z-index: 2147482100;
+  pointer-events: none; transition: width .32s cubic-bezier(.2, .8, .2, 1), height .32s cubic-bezier(.2, .8, .2, 1), bottom .32s cubic-bezier(.2, .8, .2, 1), right .32s cubic-bezier(.2, .8, .2, 1);
+}
+#kami-stage .k-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity .3s; }
+#kami-stage.k-live .k-poster { opacity: 0; }
+#kami-stage model-viewer {
+  position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; --poster-color: transparent; pointer-events: none;
+}
+#kami-open {
+  position: fixed; right: 16px; bottom: 10px; width: 126px; height: 126px; margin: 0; padding: 0; border: 0; border-radius: 30px;
+  background: transparent; cursor: pointer; z-index: 2147482200; -webkit-tap-highlight-color: transparent;
+}
+#kami-open:focus-visible { outline: 2px solid #C9A96E; outline-offset: -4px; }
+#kami-open.k-busy { cursor: progress; }
+#kami-open .k-hello {
+  position: absolute; right: 112px; bottom: 78px; padding: 9px 13px; white-space: nowrap;
+  background: #1A1A2E; color: #FAF8F5; font-size: 14px; font-weight: 500; line-height: 1.2;
+  border: 1px solid #C9A96E; border-radius: 14px 14px 4px 14px; box-shadow: 0 10px 30px -14px rgba(26, 26, 46, .5);
+  opacity: 0; transform: translateY(6px) scale(.97); transition: opacity .22s, transform .22s; pointer-events: none;
+}
+#kami-open.k-say .k-hello, #kami-open:hover .k-hello { opacity: 1; transform: none; }
+body.kami-open #kami-open, body.kami-open #kami-social { display: none; }
+/* open: Kami perches on the top edge of the panel */
+body.kami-open #kami-stage { right: 40px; bottom: calc(min(530px, 100vh - 176px) - 2px); width: 150px; height: 150px; }
+
+/* ---- the panel ---- */
+#kami-panel {
+  position: fixed; right: 18px; bottom: 18px; width: 384px; max-width: calc(100vw - 24px);
+  height: min(530px, calc(100vh - 176px)); z-index: 2147482050; display: none; flex-direction: column; overflow: hidden;
+  color: #1A1A2E; background: #FAF8F5;
+  border: 1px solid rgba(26, 26, 46, .14); border-radius: 20px; box-shadow: 0 2px 4px rgba(26, 26, 46, .06), 0 30px 60px -24px rgba(26, 26, 46, .45);
+}
+body.kami-open #kami-panel { display: flex; }
+#kami-panel .k-head { display: flex; align-items: center; gap: 8px; padding: 13px 12px 11px 18px; background: #1A1A2E; border-bottom: 2px solid #C9A96E; }
+#kami-panel .k-name { font-size: 16px; font-weight: 600; line-height: 1.2; color: #FAF8F5; }
+#kami-panel .k-state { display: block; font-size: 12px; font-weight: 400; color: #C9A96E; margin-top: 2px; }
+#kami-panel .k-close { margin: 0 0 0 auto; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: rgba(250, 248, 245, .8); font-size: 22px; line-height: 1; cursor: pointer; }
+#kami-panel .k-close:hover { background: rgba(250, 248, 245, .12); color: #fff; }
+#kami-panel .k-log { flex: 1; overflow-y: auto; padding: 14px 16px 6px; display: flex; flex-direction: column; gap: 9px; overscroll-behavior: contain; }
+#kami-panel .k-msg { max-width: 86%; margin: 0; padding: 9px 13px; font-size: 14.5px; line-height: 1.45; border-radius: 14px; overflow-wrap: anywhere; white-space: pre-wrap; }
+#kami-panel .k-bot { align-self: flex-start; background: #fff; color: #1A1A2E; border: 1px solid rgba(26, 26, 46, .1); border-bottom-left-radius: 4px; }
+#kami-panel .k-me { align-self: flex-end; background: #1A1A2E; color: #fff; border-bottom-right-radius: 4px; }
+#kami-panel .k-msg a { color: #7A5C26; text-decoration: underline; text-underline-offset: 2px; }
+#kami-panel .k-me a { color: #E8D3A8; }
+#kami-panel .k-src { display: block; margin-top: 7px; padding-top: 6px; border-top: 1px solid rgba(26, 26, 46, .1); font-size: 12px; color: #5A5A6E; white-space: normal; }
+#kami-panel .k-src a { color: #5A5A6E; }
+#kami-panel .k-dots { letter-spacing: 2px; color: #5A5A6E; }
+#kami-panel .k-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 16px 8px; }
+#kami-panel .k-chips button {
+  min-height: 34px; margin: 0; padding: 6px 11px; font: inherit; font-size: 13px; color: #1A1A2E; background: #fff;
+  border: 1px solid rgba(26, 26, 46, .2); border-radius: 999px; cursor: pointer;
+}
+#kami-panel .k-chips button:hover { border-color: #C9A96E; background: #F5EEDF; }
+#kami-panel form { display: flex; align-items: center; gap: 6px; margin: 0; padding: 9px 12px 6px; border-top: 1px solid rgba(26, 26, 46, .1); background: #fff; }
+#kami-panel input {
+  flex: 1; min-width: 0; height: 42px; margin: 0; padding: 0 13px; font: inherit; font-size: 16px; color: #1A1A2E; background: #fff;
+  border: 1px solid rgba(26, 26, 46, .22); border-radius: 12px; box-shadow: none;
+}
+#kami-panel input::placeholder { color: #5A5A6E; }
+#kami-panel input:focus { outline: 2px solid #C9A96E; outline-offset: 0; border-color: transparent; }
+#kami-panel .k-round { flex: none; display: grid; place-items: center; width: 42px; height: 42px; margin: 0; padding: 0; border: 0; border-radius: 12px; cursor: pointer; color: #FAF8F5; background: #1A1A2E; }
+#kami-panel .k-round svg { width: 19px; height: 19px; fill: currentColor; }
+#kami-panel .k-mic { background: #C9A96E; color: #1A1A2E; }
+#kami-panel .k-mic:hover { background: #B8975C; }
+#kami-panel .k-mic[aria-pressed="true"] { background: #B3261E; color: #fff; animation: k-pulse 1.6s infinite; }
+#kami-panel .k-round:focus-visible, #kami-panel .k-close:focus-visible, #kami-panel .k-chips button:focus-visible { outline: 2px solid #C9A96E; outline-offset: 2px; }
+#kami-panel .k-note { margin: 0; padding: 3px 16px 10px; font-size: 11.5px; line-height: 1.4; color: #5A5A6E; background: #fff; }
+#kami-panel .k-note a { color: #5A5A6E; text-decoration: underline; }
+@keyframes k-pulse { 50% { box-shadow: 0 0 0 7px rgba(179, 38, 30, .16); } }
+
+/* ---- phones ---- */
+@media (max-width: 720px) {
+  #kami-social { right: auto; left: 10px; top: auto; bottom: 12px; transform: none; flex-direction: row; gap: 2px; padding: 4px; }
+  #kami-social a { width: 36px; height: 36px; }
+  #kami-stage { width: 100px; height: 100px; right: 4px; bottom: 2px; }
+  #kami-open { width: 90px; height: 90px; right: 8px; bottom: 6px; }
+  #kami-open .k-hello { right: 70px; bottom: 64px; font-size: 13px; }
+  #kami-panel { right: 8px; left: 8px; bottom: 8px; width: auto; max-width: none; height: calc(100dvh - 124px); }
+  body.kami-open #kami-stage { right: calc(50% - 58px); bottom: calc(100dvh - 122px); width: 116px; height: 116px; }
+}
+@media (max-width: 380px) { #kami-social a { width: 32px; height: 32px; } #kami-social svg { width: 16px; height: 16px; } }
+@media (max-height: 560px) { body.kami-open #kami-stage { display: none; } #kami-panel { height: calc(100dvh - 24px); } }
+@media (prefers-reduced-motion: reduce) { #kami-stage, #kami-stage .k-poster, #kami-open .k-hello, #kami-social a { transition: none; } #kami-panel .k-mic[aria-pressed="true"] { animation: none; } }
+@media print { #kami-social, #kami-stage, #kami-open, #kami-panel { display: none !important; } }
