@@ -399,7 +399,7 @@ def page_guide(slug):
   </div>
 </main>
 """
-    return head(path=path, title=g["title"], desc=g["desc"], jsonld=jsonld, extra=consent_tag(f"coa-{slug}")) + body + foot(["/assets/js/attribution.js"])
+    return head(path=path, title=g["title"], desc=g["desc"], jsonld=jsonld, extra=consent_tag(f"coa-{slug}")) + body + foot(["/assets/js/attribution.js", "/assets/js/chat-widget.js"])
 
 
 def page_claim():

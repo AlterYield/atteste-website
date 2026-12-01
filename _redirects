@@ -69,6 +69,16 @@ https://www.atteste.art/* https://atteste.art/:splat 301!
 # /.netlify/functions/chat would expose a second origin and break it.
 # The function itself enforces origin allowlist, rate limit, and kill switch.
 /api/chat  /.netlify/functions/chat  200
+# Kami's voice: one-use Gemini Live token + spoken-turn transcript records.
+# Same-origin rewrite for the same reason as /api/chat.
+/api/voice  /.netlify/functions/voice  200
+
+# package.json exists only so Netlify installs @netlify/blobs for the caps
+# store. Netlify's deploy skips node_modules, and these rules make sure the
+# install can never be served from the site root even if that changes.
+/node_modules/*  /404.html  404!
+/package.json  /404.html  404!
+/package-lock.json  /404.html  404!
 
 # Feature-film short links — used in social captions, carry attribution.
 /f02  /features?utm_source=social&utm_medium=video&utm_campaign=feature-02  302

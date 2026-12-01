@@ -19,29 +19,14 @@ import pack from "../../scripts/bot/knowledge.json" with { type: "json" };
 import { selectChunks } from "../../scripts/bot/lib/knowledge.mjs";
 import { buildTurn } from "../../scripts/bot/lib/prompt.mjs";
 import { checkAnswer, FALLBACK } from "../../scripts/bot/lib/ledger.mjs";
-import { generate, MODELS } from "../../scripts/bot/lib/model.mjs";
+import { generate } from "../../scripts/bot/lib/model.mjs";
 import { buildRecord, logTurn } from "../../scripts/bot/lib/chatlog.mjs";
+import { gate, json, clientIp, FIXED } from "../../scripts/bot/lib/gate.mjs";
+import { tidy } from "../../scripts/bot/lib/tidy.mjs";
 
-const ALLOWED_ORIGINS = ["https://atteste.art", "https://www.atteste.art"];
-
-// Netlify's own preview hosts for THIS site: deploy-preview-16--atteste-website
-// .netlify.app and branch--atteste-website.netlify.app. Without this the
-// allowlist 403s every preview, which means the bot can only ever be tested by
-// merging it to production — exactly the wrong place to find out. Anchored to
-// the site slug so it is our deploys and not any netlify.app subdomain.
-const NETLIFY_PREVIEW = /^https:\/\/[a-z0-9][a-z0-9-]*--atteste-website\.netlify\.app$/;
-
-function originAllowed(origin) {
-  if (!origin) return true;                       // same-origin fetches send none
-  if (ALLOWED_ORIGINS.includes(origin)) return true;
-  if (NETLIFY_PREVIEW.test(origin)) return true;
-  return origin.startsWith("http://localhost:");
-}
-
-// Keep a lid on both abuse and spend. Mirrors the in-memory sliding window in
-// functions/src/public_site/stephen_site.ts (MED-07): per-instance, no write
-// per check. It is not a distributed limiter and does not pretend to be — it
-// caps what any single warm instance will serve, which is the practical brake.
+// First brake, per warm instance, no write: the shared caps in gate.mjs are
+// the real limit (Netlify Blobs, counted across every instance), but a tight
+// loop from one address should not even cost a counter write.
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 20;
 const buckets = new Map();
@@ -61,12 +46,6 @@ function rateLimited(ip) {
   return bucket.count > MAX_PER_WINDOW;
 }
 
-const json = (status, body) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json", "cache-control": "no-store" },
-  });
-
 /** Split the model's trailing "Sources: a, b" line off into structured links. */
 function splitSources(text) {
   const m = text.match(/\n*\s*sources?:\s*(.+)$/is);
@@ -80,50 +59,26 @@ function splitSources(text) {
 }
 
 export default async function handler(request, context) {
-  if (request.method !== "POST") return json(405, { error: "POST only" });
-
-  // Kill switch. Flip SITE_CHAT_ENABLED to "false" in the Netlify UI to take
-  // the bot down in seconds without a deploy — the widget hides itself on 503.
-  if ((process.env.SITE_CHAT_ENABLED ?? "true").toLowerCase() === "false") {
-    return json(503, { error: "disabled" });
+  // Cheap per-instance brake first, so a hammering client costs no counter write.
+  if (request.method === "POST" && rateLimited(clientIp(request, context))) {
+    return json(429, { answer: FIXED.tooMany, fixed: "tooMany", sources: [] });
   }
 
-  // Unconfigured is NOT the same as broken. If the provider key is missing —
-  // most likely because this branch reached production before the Netlify env
-  // var was set — behave exactly like the kill switch: 503, and the widget
-  // quietly hides itself. The alternative is answering every visitor on 12
-  // help pages with "something went wrong", which is worse than no bot at all.
-  const provider = MODELS[process.env.SITE_CHAT_MODEL || "gemini-flash-lite"]?.provider ?? "gemini";
-  const keyVar = provider === "gemini" ? "GEMINI_API_KEY" : "CLAUDE_API_KEY";
-  if (!(process.env[keyVar] ?? "").trim()) {
-    console.error(`chat_unconfigured: ${keyVar} is not set — serving 503`);
-    return json(503, { error: "unconfigured" });
-  }
-
-  // Same-origin only. The widget is first-party; nothing else has a reason to
-  // call this, and no CORS headers are sent, so browsers block cross-site use.
-  const origin = request.headers.get("origin");
-  if (!originAllowed(origin)) return json(403, { error: "forbidden" });
-
-  const ip = context?.ip ?? request.headers.get("x-nf-client-connection-ip") ?? "unknown";
-  if (rateLimited(ip)) {
-    return json(429, {
-      answer:
-        "You've asked a lot in a short while — give it a few minutes. " +
-        "If you need someone now, the team is at https://atteste.art/help/contact",
-      sources: [],
-    });
-  }
+  // Origin, kill switch (SITE_CHAT_ENABLED=false), key, counter store, caps.
+  // Every refusal carries Kami's friendly line in `reply`/`answer` and a way to
+  // a person; nothing reaches Google unless all of them pass.
+  const { stop } = await gate(request, context, "chat");
+  if (stop) return withAnswer(stop);
 
   let body;
   try {
     body = await request.json();
   } catch {
-    return json(400, { error: "bad json" });
+    return json(400, { error: "bad json", fixed: "badRequest", answer: FIXED.badRequest });
   }
 
   const message = String(body?.message ?? "").trim().slice(0, MAX_MESSAGE_CHARS);
-  if (!message) return json(400, { error: "empty message" });
+  if (!message) return json(400, { error: "empty message", fixed: "badRequest", answer: FIXED.badRequest });
 
   const persona = ["collector", "artist", "gallery"].includes(body?.persona) ? body.persona : null;
   // Grouping key and origin page, both client-supplied and both harmless:
@@ -164,17 +119,25 @@ export default async function handler(request, context) {
       })
     );
 
-    if (!verdict.ok) return json(200, { answer: FALLBACK, sources: [], withheld: true });
+    if (!verdict.ok) return json(200, { answer: tidy(FALLBACK), sources: [], withheld: true });
 
-    return json(200, splitSources(res.text));
+    const out = splitSources(res.text);
+    return json(200, { ...out, answer: tidy(out.answer) });
   } catch (err) {
     console.error("chat_error", err?.message ?? err);
     return json(200, {
-      answer:
-        "Something went wrong on my side. The team can help directly — " +
-        "https://atteste.art/help/contact",
+      answer: FIXED.unavailable,
+      fixed: "unavailable",
       sources: [],
       degraded: true,
     });
   }
+}
+
+/** Gate refusals carry `reply`; the chat client reads `answer`. Give it both. */
+async function withAnswer(res) {
+  let body = {};
+  try { body = await res.clone().json(); } catch { /* not JSON */ }
+  if (!body.reply) return res;
+  return json(res.status, { ...body, answer: body.reply, sources: [] });
 }

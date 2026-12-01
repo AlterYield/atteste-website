@@ -1,0 +1,40 @@
+# Kami, the site mascot assistant: the no-key checks, on every PR and push.
+#
+#  - every public page carries the one widget tag, and the excluded pages don't
+#    (scripts/bot/inject_widget.py; until this job, 7 pages had drifted off it
+#    and nothing failed)
+#  - the floating social rail shows exactly the footer's accounts
+#  - unit tests: same-origin, fail-closed, caps and the CAS race, the voice
+#    token body, voice transcript redaction, reply tidy, prompt, panel note vs
+#    notice, WhatsApp switch, headers, contrast
+#
+# No key, no network, no model. The real-model red team is
+# scripts/bot/redteam-kami.mjs, run by hand with a key (it costs money).
+# Reads no user-controlled event data, so there is no script-injection surface.
+name: kami
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  kami:
+    name: widget on every page + Kami unit tests (no key)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Kami's tag on every public page, on no excluded page
+        run: python3 scripts/bot/inject_widget.py --check
+      - name: Floating social rail matches the footer
+        run: python3 scripts/bot/sync_socials.py --check
+      - name: Kami unit tests
+        run: node --test scripts/bot/test-kami.mjs

@@ -1,0 +1,9 @@
+{
+  "name": "atteste-website",
+  "private": true,
+  "description": "atteste.art static site. The only runtime dependency is the Netlify Blobs client used by Kami's spending caps (scripts/bot/lib/caps.mjs).",
+  "engines": { "node": ">=22.12.0" },
+  "dependencies": {
+    "@netlify/blobs": "11.1.8"
+  }
+}
