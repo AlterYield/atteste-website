@@ -156,8 +156,9 @@ NOTICE_NEEDS = {
 }
 NOTICE_BANNED = {
     "privacy.html": ("We do not send Meta your name", "limited browsing data", "limited website browsing data",
-                     SWITCHED_OFF),
-    "cookies.html": ("We do not send Meta your name", SWITCHED_OFF),
+                     SWITCHED_OFF, "tracking technologies inside the Atteste application"),
+    "cookies.html": ("We do not send Meta your name", SWITCHED_OFF, "does not use any analytics cookies",
+                     "contains no advertising technologies"),
     # A yes stored before Marketing named Google must not count (v1, v2). No Google
     # Ads or Tag Manager tag belongs on this site (Charl, 2026-11-12).
     "assets/js/consent.js": ("var STORAGE_KEY = 'atteste_consent_v1'", "var STORAGE_KEY = 'atteste_consent_v2'",
