@@ -186,6 +186,7 @@ Real collector and artist certificates appear at these URLs as users opt in (per
 ## Find Attesté on
 
 - [Official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=art.atteste) — `art.atteste/connector`, a free, read-only remote MCP server at `https://mcp.atteste.art/mcp` that verifies an Attesté certificate (setup: [atteste.art/agents](https://atteste.art/agents))
+- [Claude Connectors Directory](https://claude.ai/directory/atteste) — the same connector, listed for Claude
 - [Glama](https://glama.ai/mcp/connectors/art.atteste/connector) — MCP connector listing
 - [G2](https://www.g2.com/products/atteste/reviews) — product profile (gallery management)
 - [Product Hunt](https://www.producthunt.com/products/atteste) — product page

@@ -12,7 +12,7 @@ unless this folder holds a file named:
 
 | Host key | Gated copy | Proof on file |
 |---|---|---|
-| `claude`  | Claude steps on `/agents` and the homepage | none yet |
+| `claude`  | Claude steps on `/agents` and the homepage | `claude-2026-12-02-*` (claude.ai, verify + timeline, seal_valid_identity_unverified) |
 | `grok`    | Grok + xAI API steps on `/agents` and the homepage | none yet |
 | `chatgpt` | ChatGPT steps on `/agents` and the homepage | none yet |
 | `meta`    | none written. The consumer Meta AI app had no custom-MCP setting as of 2026-09. Meta Muse reportedly builds a client from an MCP URL, which is unverified. | none yet |
