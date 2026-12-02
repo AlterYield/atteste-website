@@ -89,6 +89,66 @@ prospects, so theirs usually go out as `utm_source=consent-email`.
 Read the results with `node scripts/attribution_report.js` in the Atteste repo —
 the source/medium/campaign table breaks signups down per film.
 
+## Paid ads (Meta boosts, Meta campaigns, Google Ads)
+
+Paid traffic gets its own `utm_medium` so it never merges with organic
+posts: `paid-social` for Meta, `cpc` for Google Search. Give every campaign
+a fixed slug and never reuse one. A boosted post's slug is the post, e.g.
+`invoice-post-2026-11`. Campaign plan: `docs/paid-campaign-setup.md`.
+
+**Land on atteste.art, not the web app.** The pass-through then carries the
+tag onto every store badge and "Open the app" link, and the site's
+`AppDownloadClick` event gives Meta something to optimise for. The web app
+has no Meta Pixel.
+
+| Placement | Destination URL |
+|---|---|
+| Instagram/Facebook boost ("Learn more" button) | `https://atteste.art/?utm_source=meta&utm_medium=paid-social&utm_campaign=<slug>` |
+| Meta campaign ad, website destination | `https://atteste.art/?utm_source=meta&utm_medium=paid-social&utm_campaign=<slug>` |
+| Google Search ad (final URL) | `https://atteste.art/?utm_source=google&utm_medium=cpc&utm_campaign=<slug>` |
+
+For a Meta campaign, put the landing page in **Website URL** and the
+following in **URL parameters**. Do not use the boost dialog for this; it
+has no URL parameters box, so write the full tagged link instead.
+
+```
+utm_source=meta&utm_medium=paid-social&utm_campaign=<slug>&utm_content={{ad.id}}&utm_term={{site_source_name}}
+```
+
+`{{ad.id}}` and `{{site_source_name}}` (fb, ig, msg, an) are Meta's own
+dynamic parameters, filled in at click time. The app stores only
+`utm_source`, `utm_medium` and `utm_campaign` on the user doc;
+`utm_content` and `utm_term` reach GA4 only.
+
+Google Ads: keep **auto-tagging on**. GA4 reads `gclid`. The manual
+`utm_*` above are what the app's attribution capture reads, so keep both.
+
+Store links in paid ads that skip the site:
+
+| Placement | Link |
+|---|---|
+| Google Play, Meta paid | `https://play.google.com/store/apps/details?id=art.atteste.atteste&referrer=utm_source%3Dmeta%26utm_medium%3Dpaid-social%26utm_campaign%3D<slug>` |
+| App Store, Meta paid | `https://apps.apple.com/app/apple-store/id6763944507?pt=128824584&ct=meta-<slug>&mt=8` |
+
+Keep `ct` to 40 characters or fewer, including the `meta-` prefix. App
+Store Connect counts campaign links by `ct`.
+
+Meta **app-install** campaigns and Google **App** campaigns do not use these
+links. The store page comes from the app, and attribution comes from the
+app SDKs (Meta app events, Firebase), not from a URL.
+
+**Custom product pages** (in Apple review since 2026-12-02): once
+approved, send collector-audience traffic to the page link instead of the
+plain store link, keeping `pt`/`ct`:
+
+| Page | Link |
+|---|---|
+| Collectors | `https://apps.apple.com/app/apple-store/id6763944507?ppid=a7118ee8-c99c-442b-ba42-8e801584dd28&pt=128824584&ct=meta-<slug>&mt=8` |
+| Art lovers | `https://apps.apple.com/app/apple-store/id6763944507?ppid=56a0e981-ff1b-4890-892f-9c6044526638&pt=128824584&ct=meta-<slug>&mt=8` |
+
+Check the combined `ppid` + `pt` + `ct` link in App Store Connect's
+campaign report after the first clicks. It has not been tested.
+
 ## Web app (fully attributable in-app)
 
 | Placement | Link |
