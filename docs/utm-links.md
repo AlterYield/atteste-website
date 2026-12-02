@@ -146,7 +146,8 @@ plain store link, keeping `pt`/`ct`:
 | Collectors | `https://apps.apple.com/app/apple-store/id6763944507?ppid=a7118ee8-c99c-442b-ba42-8e801584dd28&pt=128824584&ct=meta-<slug>&mt=8` |
 | Art lovers | `https://apps.apple.com/app/apple-store/id6763944507?ppid=56a0e981-ff1b-4890-892f-9c6044526638&pt=128824584&ct=meta-<slug>&mt=8` |
 
-Check the combined `ppid` + `pt` + `ct` link in App Store Connect's
+Until Apple approves a page, its link shows the default product page, so
+it is safe to use early. Check the combined `ppid` + `pt` + `ct` link in App Store Connect's
 campaign report after the first clicks. It has not been tested.
 
 ## Web app (fully attributable in-app)
