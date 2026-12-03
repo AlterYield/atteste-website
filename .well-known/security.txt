@@ -1,0 +1,4 @@
+Contact: mailto:info@atteste.art
+Expires: 2027-06-01T00:00:00Z
+Preferred-Languages: en
+Canonical: https://atteste.art/.well-known/security.txt

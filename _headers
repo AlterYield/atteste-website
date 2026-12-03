@@ -22,6 +22,15 @@
   Content-Type: application/json
   Cache-Control: public, max-age=3600
 
+# RFC 9116 security.txt. Plain text, and readable cross-origin so scanners
+# and browser tools can fetch it. Expires inside the file must stay under one
+# year out: bump it before 2027-06-01 (the Atteste repo keeps a reference copy
+# at docs/security/atteste-art-security.txt.draft).
+/.well-known/security.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=86400
+  Access-Control-Allow-Origin: *
+
 # Shared design-system stylesheet — immutable, cache-busted via ?v= query.
 /assets/css/*
   Cache-Control: public, max-age=31536000, immutable
