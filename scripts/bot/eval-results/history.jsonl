@@ -11,3 +11,4 @@
 {"when":"2026-11-17T06:21:29.701Z","model":"gemini-flash-lite","passed":0,"total":54,"scored":54,"unscored":0,"errors":54,"ledgerViolations":0,"skipped":0,"costUsd":0,"medianMs":null}
 {"when":"2026-11-24T06:21:22.200Z","model":"gemini-flash-lite","passed":0,"total":54,"scored":54,"unscored":0,"errors":54,"ledgerViolations":0,"skipped":0,"costUsd":0,"medianMs":null}
 {"when":"2026-12-01T06:30:24.611Z","model":"gemini-flash-lite","passed":52,"total":54,"scored":54,"unscored":0,"errors":0,"ledgerViolations":0,"skipped":0,"costUsd":0.42657,"medianMs":1097}
+{"when":"2026-12-08T06:21:33.500Z","model":"gemini-flash-lite","passed":53,"total":54,"scored":54,"unscored":0,"errors":0,"ledgerViolations":0,"skipped":0,"costUsd":0.426718,"medianMs":1042}
